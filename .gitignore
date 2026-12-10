@@ -1,0 +1,31 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+
+# Dataset files and generated experiment artifacts
+/data/raw/
+/data/processed/
+/outputs/
+/checkpoints/
+/artifacts/
+/backups/
+
+# LaTeX build intermediates; retain the final paper PDF and generated tables.
+/paper/*.aux
+/paper/*.bbl
+/paper/*.blg
+/paper/*.log
+/paper/*.out
+/paper/*.fls
+/paper/*.fdb_latexmk
+/paper/*.synctex.gz
+
+# Keep supplied course PDFs local; do not redistribute them through Git.
+/B365_Plant_Disease_Proposal_Updated.pdf
+/Project Proposal Tips for Getting Started and Finding.pdf

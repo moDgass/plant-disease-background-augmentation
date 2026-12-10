@@ -1,0 +1,119 @@
+{
+  "created": "2026-12-10",
+  "purpose": "Compact record of superseded pilot evidence removed from active outputs during reviewer packaging. These measurements are historical diagnostics, not final evaluation results.",
+  "recovery_archive": {
+    "path_outside_repository": "C:\\Users\\bazer\\Downloads\\C365-recovery-20261210.zip",
+    "sha256": "e6d7e5f25867702d2465110a933efa63e06b755b2ab01926280a0fd906e5a341",
+    "location_note": "The archive is on the same C: drive as the repository. It protects against accidental cleanup loss, not drive failure. Its MANIFEST.json lists every archived original path, size, and SHA-256."
+  },
+  "pilot_runs": [
+    {
+      "source_path": "outputs/pilot_b_20261126",
+      "condition": "B",
+      "seed": 365,
+      "training_images": 128,
+      "limit_per_class": 32,
+      "epochs": 1,
+      "validation_macro_f1": 0.27709809534606883,
+      "training_loss": 1.3810329139232635,
+      "epoch_seconds": 5.5124299000017345,
+      "note": "Limited smoke run; not a performance result."
+    },
+    {
+      "source_path": "outputs/pilot_b_verified_20261126",
+      "condition": "B",
+      "seed": 365,
+      "training_images": 128,
+      "limit_per_class": 32,
+      "epochs": 1,
+      "validation_macro_f1": 0.27709809534606883,
+      "training_loss": 1.3810329139232635,
+      "epoch_seconds": 5.112124900013441,
+      "note": "Repeat smoke run; not a performance result."
+    },
+    {
+      "source_path": "outputs/pilot_b_full_source_20261126",
+      "condition": "B",
+      "seed": 365,
+      "training_images": 4759,
+      "limit_per_class": null,
+      "epochs": 1,
+      "validation_macro_f1": 0.9332979859901627,
+      "training_loss": 0.4295404974303092,
+      "epoch_seconds": 139.92249549999542,
+      "measurement": {
+        "process_elapsed_seconds": 149.6769631,
+        "sampled_peak_working_set_bytes": 788140032,
+        "threads": 2,
+        "exit_code": 0,
+        "scope": "Sampled combined working set of launcher and direct child; not an exact peak."
+      },
+      "best_checkpoint_sha256": "26fe0949bb3baace575a3aa324464c82c07df0c9f7fb59df29b538158734bb13",
+      "note": "Full-source one-epoch pilot; not a selected final comparison checkpoint."
+    },
+    {
+      "source_path": "outputs/pilot_v3_b_seed365",
+      "condition": "B",
+      "seed": 365,
+      "training_images": 4759,
+      "epochs": 4,
+      "validation_macro_f1_by_epoch": [
+        0.9332979859901627,
+        0.9691259276208326,
+        0.965909697541503,
+        0.9789563014979993
+      ],
+      "note": "Source-only protocol pilot; the four-epoch budget was not evidence of convergence."
+    },
+    {
+      "source_path": "outputs/pilot_v3_c100_seed365",
+      "condition": "C100",
+      "seed": 365,
+      "training_images": 4759,
+      "epochs": 4,
+      "validation_macro_f1_by_epoch": [
+        0.8504828786198273,
+        0.9300058341956879,
+        0.9383680690947298,
+        0.9477268923172687
+      ],
+      "replacements_per_epoch": 4158,
+      "note": "Source-only protocol pilot; no target data were used."
+    }
+  ],
+  "measurement_runs": [
+    {
+      "source_path": "outputs/pilot_measurement_20261126",
+      "per_class": 32,
+      "process_elapsed_seconds": 20.7104629,
+      "sampled_peak_working_set_bytes": 775290880,
+      "threads": 2,
+      "exit_code": null,
+      "note": "Incomplete/unknown exit status; not a final-run measurement."
+    },
+    {
+      "source_path": "outputs/pilot_measurement_verified_20261126",
+      "per_class": 32,
+      "process_elapsed_seconds": 15.4637088,
+      "sampled_peak_working_set_bytes": 752529408,
+      "threads": 2,
+      "exit_code": 0,
+      "note": "Sampled combined working set; not an exact peak."
+    },
+    {
+      "source_path": "outputs/pilot_measurement_full_source_20261126",
+      "per_class": 0,
+      "process_elapsed_seconds": 149.6769631,
+      "sampled_peak_working_set_bytes": 788140032,
+      "threads": 2,
+      "exit_code": 0,
+      "note": "Corresponds to the full-source one-epoch B pilot above."
+    }
+  ],
+  "removed_analysis_copies": {
+    "outputs/locked_evaluation_20261127/analysis": "Its eight files shared with analysis_final were byte-identical; it lacked only report.md.",
+    "outputs/locked_evaluation_20261127/analysis_final_check": "Every file was byte-identical to analysis_final.",
+    "outputs/locked_evaluation_20261127/analysis_regeneration_check": "Every file was byte-identical to analysis_final."
+  },
+  "retained_canonical_analysis": "outputs/locked_evaluation_20261127/analysis_final"
+}

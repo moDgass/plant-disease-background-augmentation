@@ -1,0 +1,32 @@
+{
+  "method": "segmented-convex-hull-margin5-dark-ring1500-v3",
+  "sample_seed": "mask-qa-v3-365",
+  "manifest_sha256": "231da03cd1a7bc8d93f6b0c179b1519c68b3401b4cbecb2396fa16b016f72db9",
+  "inventory_sha256": "3cafe1f5eb3d234e2870ff607ab0f9fb4f018c208ad4241cbeb3a3bd557aac86",
+  "counts": {
+    "early_blight": {
+      "eligible": 497,
+      "dark_region_outside_mask": 198,
+      "alignment_mismatch": 5
+    },
+    "late_blight": {
+      "eligible": 1160,
+      "dark_region_outside_mask": 155,
+      "alignment_mismatch": 9,
+      "mask_too_large": 9
+    },
+    "bacterial_spot": {
+      "eligible": 1339,
+      "dark_region_outside_mask": 116,
+      "alignment_mismatch": 31,
+      "mask_too_large": 1
+    },
+    "septoria_leaf_spot": {
+      "eligible": 1162,
+      "dark_region_outside_mask": 73,
+      "alignment_mismatch": 3,
+      "too_little_segmented_foreground": 1
+    }
+  },
+  "sample_count": 97
+}

@@ -1,0 +1,342 @@
+\documentclass[10pt,twocolumn,letterpaper]{article}
+\usepackage[pagenumbers]{cvpr}
+\usepackage[breaklinks,colorlinks,allcolors=blue]{hyperref}
+
+\title{Does Background Replacement Improve Tomato Disease Classification Across Datasets?}
+\author{Mohamed Gassama \quad Emmanuel Akanle \quad Michael Bekele\\
+CSCI-B365 Plant Disease Project}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Plant disease classifiers trained on controlled photographs may rely on
+capture conditions that differ from those in field-like images. We test
+whether replacing backgrounds in PlantVillage training images improves
+four-class tomato disease classification on a frozen Cropped PlantDoc test
+subset. A shared ImageNet-pretrained MobileNetV3-Small is trained for four
+epochs with replacement probabilities of 0\%, 50\%, or 100\% among images
+passing a conservative foreground-mask screen, using three paired seeds.
+Of 4,759 training images, 4,158 are eligible; all models retain the same
+training cohort. On 32 external images, the mean paired macro-F1 difference
+for 50\% versus 0\% is $+0.0220$ with a paired test-resampling 95\% interval
+of $[-0.0691,+0.1108]$; for 100\%, it is $+0.0173$
+($[-0.1188,+0.1454]$). Differences vary by seed, and both intervals include
+zero. Replacement consistently lowers source-holdout macro-F1 in these
+runs. These findings do not establish an external improvement; the small,
+provenance-limited test set and imperfect masks substantially limit inference.
+\end{abstract}
+
+\section{Introduction}
+Photographs of diseased leaves offer a possible aid to plant disease
+recognition, but a classifier that performs well on controlled data may fail
+on images collected under other conditions. PlantVillage contains many
+controlled leaf photographs~\cite{mohanty2016,pvdata}, while PlantDoc
+contains internet-collected images with more varied scenes~\cite{singh2020,plantdocdata}.
+Background, illumination, framing, and symptoms can all shift together.
+Therefore an accuracy drop across datasets alone cannot identify its cause.
+
+We ask whether training-time background replacement improves tomato disease
+classification on Cropped PlantDoc. Our primary comparison is the external
+macro-F1 difference between a 50\% replacement condition, C50, and the
+otherwise matched no-replacement CNN, B. C100 tests 100\% replacement among
+eligible images; a color-and-texture logistic regression provides a
+non-neural reference. All three CNN conditions use the same source images,
+initialization within a seed, and validation selection rule. This is a
+controlled change to a training pipeline, not a direct measurement of
+whether a model uses backgrounds.
+
+We report three paired seeds, image-level predictions, and paired
+test-resampling intervals. We find slightly higher mean external macro-F1 for
+both replacement conditions, but the differences change direction across
+seeds and the intervals span negative and positive effects. Source-holdout
+performance decreases in every paired run. Our contributions are the
+frozen, auditable experiment, a comparison of replacement frequencies, and
+an explicit account of the mask and external-data limitations.
+
+\section{Related Work}
+Mohanty et al.~\cite{mohanty2016} trained on PlantVillage and studied color,
+grayscale, and segmented inputs; strong controlled-data results did not
+guarantee accuracy on their separate external images. Their tasks, splits,
+and measurements are not our benchmark. Singh et al.~\cite{singh2020}
+introduced PlantDoc and demonstrated challenges in transferring to less
+controlled imagery. Their published benchmarks and crop counts are not
+directly comparable with our pinned repository's four-class test subset.
+
+Backgrounds can also provide spurious signals in general object recognition:
+Xiao et al.~\cite{xiao2021} showed that models can use background information
+and that changing backgrounds can change their predictions. Noyan's
+PlantVillage preprint~\cite{noyan2022} found substantial predictive signal in
+eight background pixels, consistent with capture bias. Neither observation
+establishes that replacing backgrounds in our experiment must improve
+transfer. Domain randomization~\cite{tobin2017} varies simulated rendering
+to aid transfer to real imagery; our method instead composites real source
+leaves onto simple synthetic colors. Zhao et al.~\cite{zhao2026} used
+unlabeled target-domain images to calibrate batch-normalization statistics
+in a cross-domain few-shot protocol. We instead use no PlantDoc images for
+training or model selection, and vary only the replacement probability.
+MobileNetV3-Small~\cite{howard2019} supplies a compact pretrained backbone;
+we do not claim its published benchmarks for our setup.
+
+\section{Model and Algorithm}
+\subsection{Data and frozen splits}
+We use the color PlantVillage revision
+\texttt{7f7ecc7e1eaca78107e3affe7cb5abd9427e139a} and Cropped PlantDoc
+revision \texttt{5467f6012d78d1c446145d5f582da6096f852ae8}~\cite{pvdata,plantdocdata}.
+The shared folder-label mapping is tomato early blight, late blight,
+bacterial spot, and Septoria leaf spot. Labels are not independently
+verified diagnoses. Before scoring, we checked decoding, exact hashes,
+perceptual duplicate candidates, folder ambiguity, and available grouping
+metadata. Eight duplicate PlantVillage files were excluded from 6,807
+candidates. From 39 published PlantDoc test candidates, seven were excluded
+for ambiguous or conflicting labels or multi-image slides. Both PlantDoc
+splits were excluded from all training, background sampling and model
+selection; the train split was inspected only for overlap auditing.
+
+The retained PlantVillage split contains 4,759 training, 1,024 validation,
+and 1,016 holdout images, approximately 70/15/15 by image. Table~\ref{tab:data}
+shows class counts. The split uses available leaf identifiers to keep
+known groups together; all 1,752 retained images with unknown leaf identity
+were pooled into training by class. This avoids dividing the unknown pool
+but does not prove that these images are unrelated to mapped leaves.
+Validation and holdout therefore contain mapped leaves only and may not be
+representative of training. The 1,016 holdout images comprise 254 known leaf
+groups. The 32 external test images have unknown source-photo identities;
+their singleton group IDs are placeholders, not evidence of independence.
+No known exact or screened near-duplicate leakage was found between source
+and retained external images; the screen cannot rule out all overlap.
+
+\begin{table}[t]
+\centering
+\caption{Frozen eligible image counts by canonical folder label. External
+counts are the retained subset of 39 PlantDoc test candidates.}
+\label{tab:data}
+\begin{tabular}{lrrrr}
+\toprule
+Class & Train & Val. & Holdout & External\\
+\midrule
+Early blight & 700 & 152 & 148 & 8\\
+Late blight & 1333 & 284 & 284 & 10\\
+Bacterial spot & 1487 & 320 & 320 & 5\\
+Septoria & 1239 & 268 & 264 & 9\\
+\midrule
+Total & 4759 & 1024 & 1016 & 32\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Baselines and common training}
+Baseline A computes 16-bin histograms for each RGB channel and an
+eight-neighbor uniform local-binary-pattern histogram on 224-pixel images.
+It fits a standard scaler and logistic regression using only training data;
+the regularization parameter is selected from 0.01, 0.1, 1, and 10 using
+source-validation macro-F1, selecting 1.
+
+B, C50, and C100 share one MobileNetV3-Small implementation, initialized
+with torchvision ImageNet V1 weights and a new four-class head. Within each
+paired seed, the initial network and classifier head, data order, optimizer,
+schedule, and ordinary per-image transform randomness are matched. All
+conditions use cross-entropy, AdamW with learning rate $10^{-4}$, a
+four-epoch cosine schedule, batch size 16, and 224-by-224 inputs. Replacement
+is followed by resizing, random horizontal flip and mild color jitter, then
+ImageNet normalization. Evaluation uses deterministic resize and
+normalization, without cropping or training augmentation.
+
+Seeds 365, 366, and 367 are paired across conditions; separate
+background seeds 1365, 1366, and 1367 control replacement decisions and
+colors. Each checkpoint is the first epoch attaining the maximum
+source-validation macro-F1. All selected epochs were four except C50 seed
+366, which selected epoch three. Four epochs were chosen after a source-only
+pilot: C100 was still improving, so this is a compute-limited budget rather
+than evidence of convergence.
+
+\subsection{Foreground masks and replacement}
+The proposed use of segmented counterparts required revision: an upstream
+segmentation visibly removed diseased tissue. The final source-only mask
+method thresholds the segmented RGB image, checks source/segmented
+dimensions and median foreground pixel alignment, takes the convex hull of
+the foreground, and adds a five-pixel dilation margin. It rejects implausible
+mask areas and images with a connected dark region of at least 1,500 pixels
+within a 25-pixel ring outside the hull. This last screen can flag a shadow
+instead of missing leaf tissue and cannot detect every failure.
+
+All 4,759 training masks were automatically screened. A preselected
+hash-ranked sample of 20 eligible images per class, 16 area extremes, known
+failures, and 20 cases recovered from a stricter screen were visually
+inspected using original, segmented, mask, and composite views. One known
+missing-lesion case was recovered by the hull, and another severe omission
+was rejected. No comparably large loss was identified in the displayed
+final sample; small edge loss and rare failures remain possible. A
+post-training check of 12 rejected cases found apparent shadow-related false
+rejections and another severe upstream omission; it did not alter the
+frozen eligibility set.
+
+The screen accepted 4,158 masks: 497/700 early blight, 1,160/1,333 late
+blight, 1,339/1,487 bacterial spot, and 1,162/1,239 Septoria. Of 601
+rejections, 542 were dark-region flags, 48 alignment mismatches, 10
+excessively large masks, and one insufficient segmented foreground.
+Rejections remain in the common cohort and receive ordinary augmentation.
+Eligible foreground pixels are copied from the original RGB image; the
+exterior receives a random solid RGB color sampled independently of class.
+Conservative hulls also retain original background and shadows, so the
+intervention is not complete background removal.
+
+The nominal 0\%, 50\%, and 100\% refer to replacement probability per
+eligible image per epoch. Across four logged epochs, C50 replaced
+43.07--44.11\% of the entire cohort per seed; C100 replaced 87.37\% and B
+0\%. The originally proposed half-frequency condition is thus conditional
+on eligibility, not 50\% of all examples. The frequency extension adds
+C100; the final method uses solid colors rather than an unspecified mixture
+of synthetic colors and textures, and uses sampled visual quality assurance
+rather than claiming every eligible mask was manually certified.
+
+\section{Results}
+\subsection{Locked evaluation and uncertainty}
+We froze the manifest, mask inventory, source-only configurations, and
+checkpoint selection before evaluating the source holdout and PlantDoc.
+Every selected model was evaluated on identical IDs and labels; predictions
+were saved before aggregate metrics were computed. Macro-F1 weights the four
+labels equally; undefined class precision or recall is assigned zero. We
+report validation separately because it selected checkpoints. The baseline
+has one fitted seed; CNN entries are individual paired runs, not ensembles.
+
+\begin{table}[t]
+\centering
+\caption{Macro-F1 on source validation, source holdout, and external
+PlantDoc, plus external accuracy. Each CNN row is one selected checkpoint;
+the baseline has one run. Source: saved prediction analysis.}
+\label{tab:model}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{lrrrr}
+\toprule
+Model/seed & Val. F1 & Hold. F1 & Ext. F1 & Ext. acc.\\
+\midrule
+\input{model_rows.tex}
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/replacement_frequency.png}
+\caption{PlantDoc macro-F1 for three matched seeds and their mean on the
+same 32 images. The horizontal axis is replacement probability among
+eligible training images, not the fraction of all images. This figure is
+generated from the saved predictions; lines are descriptive, not confidence
+intervals.}
+\label{fig:frequency}
+\end{figure}
+
+Table~\ref{tab:model} shows source-holdout macro-F1 of 0.9784--0.9802 for B,
+0.9600--0.9640 for C50, and 0.9429--0.9534 for C100; all six paired
+replacement differences are negative. External mean macro-F1 rises from
+approximately 0.4414 for B to 0.4634 for C50 and 0.4587 for C100, but the
+three paired differences vary in direction (Table~\ref{tab:paired}).
+The primary C50-minus-B mean is $+0.021965$ macro-F1, or approximately
+$+2.20$ percentage points, with 95\% interval $[-0.069116,+0.110826]$.
+The C100-minus-B mean is $+0.017275$, or $+1.73$ points, with interval
+$[-0.118752,+0.145442]$. Both intervals include zero; an observed average
+gain is not convincing evidence of improvement.
+
+\begin{table*}[t]
+\centering
+\caption{Paired macro-F1 differences versus B. Seed SD is the sample
+standard deviation of the three differences. The 95\% percentile interval
+resamples test groups while keeping the fitted seeds fixed; it is not an
+interval for variability across training seeds. Values are rounded from
+\texttt{paired\_comparisons.json}.}
+\label{tab:paired}
+\begin{tabular}{llrrrrrl}
+\toprule
+Split & Comparison & Seed 365 & Seed 366 & Seed 367 & Mean & Seed SD & 95\% interval for mean\\
+\midrule
+\input{paired_rows.tex}
+\end{tabular}
+\end{table*}
+
+For finite-test uncertainty, we use 10,000 class-stratified group-bootstrap
+draws with seed 3652026. A draw samples the original number of groups with
+replacement within each class, including all images in each selected
+group, and is shared by all conditions and seeds. Each draw produces the
+mean of the three paired macro-F1 differences; its 2.5th and 97.5th
+percentiles form the interval. This conditions on the fitted models and the
+observed class composition in group counts, not on random seed selection.
+All four observed classes are represented by stratification; four-label F1
+uses zero for undefined metrics. On PlantDoc we resample the 32 unknown
+singleton placeholders. If images share source photographs, this
+independence approximation can make the interval too narrow.
+
+\subsection{Class-specific errors}
+All B seeds classify zero of the five external bacterial-spot images
+correctly, despite bacterial-spot recall of 319/320 or 320/320 on the
+source holdout. C50 correctly classifies one of five only for seed 366;
+C100 does so for seeds 365 and 366. The recovered case is the same image
+(\texttt{bf71712f}); it contains a leaf and a fruit on a dark background.
+Two other bacterial images are classified as late blight in all nine CNN
+runs. Inspection of all five reveals variable framing and surroundings,
+including foliage, isolated leaves, and the leaf-and-fruit image. These
+observations neither verify disease labels nor establish which visual
+features drove any prediction.
+
+In paired image--seed comparisons, C50 produces one gain and six losses in
+early blight, compared with four gains and no losses in Septoria; C100 has
+two gains and eleven losses in early blight, versus five gains and one loss
+in Septoria. These counts describe changed correctness, not changes in
+class F1, and are not independent observations. A reproducible error
+selection ranks images by the number of paired seed gains or losses, then
+breaks ties with a fixed hash. For example, an early-blight image
+(\texttt{241b119f}) is correct for B and wrong for both replacement models
+in all three seeds. The saved matched-error grid and prediction table
+document the remaining examples; inspection after scoring did not change
+the cohort or select a model.
+
+\section{Discussion}
+The source-holdout decrease is consistent across paired seeds and larger
+at C100. It may reflect a trade-off induced by the intervention, but this
+experiment cannot identify a mechanism. Changing the background also
+changes the training distribution, can introduce mask boundaries, and
+retains some original background inside the hull. The lower source
+performance does not itself imply worse field transfer.
+
+Likewise, four epochs impose the same nominal budget but do not guarantee
+equal convergence. In the source-only pilot C100's validation score was
+still rising at epoch four. Replacement may change optimization dynamics,
+so part of the observed difference could depend on the common budget.
+Longer training would be a distinct exploratory experiment, not a
+retroactive change to this locked comparison. The paired initializations
+and ordinary augmentation reduce some sources of variation, but only three
+seeds were run.
+
+The external test has only 8 early-blight, 10 late-blight, 5 bacterial-spot,
+and 9 Septoria images. A single correct prediction can materially change a
+class F1. Source-photo relationships and original diagnoses are uncertain,
+and duplicate detection cannot guarantee independence. In the source
+split, unknown leaf provenance was restricted to training but may still
+overlap known groups. The mask screen is uneven by class, and sampled
+visual review cannot certify all eligible masks. Thus neither the interval
+nor the paired design eliminates label uncertainty, unobserved dependence,
+or mask-related bias.
+
+For reproducibility, the local frozen manifest, mask inventory, run
+configurations, checkpoint hashes, histories and saved predictions are
+preserved with the experiment. Two recorded epoch wall times are extreme
+(22,179.5 and 39,115.2 seconds); their cause is unknown, and those
+interruption-inclusive times should not be interpreted as typical active
+compute. No efficiency conclusion relies on them. The repository's
+\texttt{STATUS.md} records artifacts, audit decisions and limitations.
+
+\section{Conclusion}
+On this locked four-class experiment, both replacement frequencies have
+slightly higher average PlantDoc macro-F1 than the no-replacement model,
+but paired intervals include zero and effects differ across seeds. Source
+holdout performance consistently declines. We therefore cannot conclude
+that background replacement improves external tomato disease classification.
+A larger independently sourced and diagnostically verified external cohort,
+better validated masks, and separately labeled exploratory studies of
+training budget would be needed to narrow the uncertainty.
+
+\clearpage
+{\small
+\bibliographystyle{ieeenat_fullname}
+\bibliography{references}
+}
+\end{document}

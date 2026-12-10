@@ -1,0 +1,8 @@
+id,reason
+2992b4fe285cc28d4d82,Multi-image slide explicitly mentions both early blight and Septoria.
+e534829d638b921336ea,Multi-image slide explicitly discusses both bacterial spot and speck.
+4d2c4f16232124d98146,Filename and visually identical train image identify bacterial canker rather than spot.
+3dcd3a86e35316246289,Filename identifies bacterial speck rather than bacterial spot.
+dc6a015c6d3a1a133c9f,Byte-identical image appears under conflicting bacterial spot and Septoria folder labels.
+d835f175840b1a702bdd,Multi-image captioned slide rather than a single photograph.
+bca0a7f959442ee698aa,Filename references both early blight and Septoria; diagnosis is ambiguous.

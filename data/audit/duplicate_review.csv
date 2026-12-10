@@ -1,0 +1,14 @@
+id_a,id_b,decision,note
+8c3d9d1d4b5a8d5f95c5,b3b4f65cb1d2a175460e,group_together,Visual review: same leaf and day in filenames; photographs appear closely related.
+6bafe6ed4beae91db55d,1118d1a58cb10d86e91b,exact_duplicate,Byte-identical; retain one source image.
+520dad367424a98afc25,a004c756040224642771,exact_duplicate,Byte-identical; retain one source image.
+c67c9a922de7da1758f1,a9b3e93a87be74b39967,exact_duplicate,Byte-identical; retain one source image.
+3b7b7c25c677d2eaeb78,3b31fa121261f0f0e28e,exact_duplicate,Byte-identical; retain one source image.
+f7ad17fe9a2b63cd4d95,7bfa71a3911f1e93eeb4,exact_duplicate,Byte-identical; retain one source image.
+f609aa30de0594f28933,af34f5b6b2af6b708f78,exact_duplicate,Byte-identical; retain one source image.
+7a9b87f5130065a369f7,31ae079a90942027e27f,exact_duplicate,Byte-identical; retain one source image.
+76659aa55543928ae135,bc8e1be52433e809e5bf,exact_duplicate,Byte-identical; retain one source image.
+eae5349498047239fcf9,6b08d3f614d6a300ba3b,same_source_photo,Visual review: same photo in PlantDoc test and train; train is audit-only.
+4d2c4f16232124d98146,3af65cd1d77c1a183951,same_source_photo,Visual review: same photo in test and train; canker filename conflicts with bacterial spot and test image is excluded.
+dc6a015c6d3a1a133c9f,f04b28675eca130fe9a7,conflicting_labels,Byte-identical test and train image has bacterial spot versus Septoria labels; exclude test image.
+bca0a7f959442ee698aa,2384742cb015b20d0f47,exact_cross_split,Byte-identical test and train image; test filename names early blight and Septoria and is excluded as ambiguous.
