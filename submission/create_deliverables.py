@@ -1484,7 +1484,6 @@ def write_checklist() -> None:
 - [x] Editable paper source ZIP: `plant_disease_paper_source.zip` in this output directory.
 - [x] Eight-slide editable PowerPoint: `final_presentation.pptx` in this output directory.
 - [ ] Matching presentation PDF: export `final_presentation.pptx` to `final_presentation.pdf` in this output directory with `scripts/export_presentation_pdf.ps1`.
-- [x] Speaker notes: `speaker_notes.md`, with the full script embedded in the slide notes, speaker assignments, timing, and likely questions.
 - [x] Eight slides rendered and inspected at presentation size.
 - [x] Presentation uses checked model comparison and paired-comparison outputs; includes the 32-image external cohort, source/external tradeoff, replacement rates, limitations, and the primary interval.
 - [x] No retraining, target-set tuning, exclusion changes, evaluation overwrite, upload, or submission was performed for this package.

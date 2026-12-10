@@ -51,12 +51,13 @@ def read_predictions(path: Path, split: str, cohort: list[dict[str, str]]) -> np
     return pred
 
 
-def prediction_path(model: str, split: str, predictions: Path) -> Path:
+def prediction_path(model: str, split: str, predictions: Path, baseline: Path = BASELINE,
+                    runs: Path = RUNS) -> Path:
     if split != "validation":
         return predictions / f"{model}_{split}.csv"
     if model == "A":
-        return BASELINE / "validation_reload_predictions.csv"
-    return RUNS / model / "validation_predictions.csv"
+        return baseline / "validation_reload_predictions.csv"
+    return runs / model / "validation_predictions.csv"
 
 
 def write_csv(path: Path, fields: list[str], rows: list[dict]) -> None:
@@ -103,10 +104,18 @@ def bootstrap_scores(y: np.ndarray, pred: np.ndarray, weights: np.ndarray, group
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--predictions", type=Path, default=EVALUATION / "predictions")
+    parser.add_argument("--evidence-root", type=Path, default=ROOT,
+                        help="Root containing the original outputs layout (for example, evidence)")
+    parser.add_argument("--predictions", type=Path)
     parser.add_argument("--out", type=Path, default=EVALUATION / "analysis")
+    parser.add_argument("--skip-error-images", action="store_true",
+                        help="Reproduce metrics without raw images or the matched-error image panel")
     args = parser.parse_args()
-    args.predictions = args.predictions.resolve()
+    evidence_root = args.evidence_root.resolve()
+    runs = evidence_root / "outputs" / "final_matched_20261126"
+    baseline = evidence_root / "outputs" / "baseline_full_20261126"
+    args.predictions = (args.predictions or evidence_root / "outputs" /
+                        "locked_evaluation_20261127" / "predictions").resolve()
     args.out = args.out.resolve()
     if hashlib.sha256(MANIFEST.read_bytes()).hexdigest() != \
             "231da03cd1a7bc8d93f6b0c179b1519c68b3401b4cbecb2396fa16b016f72db9":
@@ -117,9 +126,9 @@ def main() -> None:
     cohorts = {split: load_rows(split) for split in EXPECTED}
     predictions: dict[tuple[str, str], np.ndarray] = {}
     metrics, per_class, matrices = [], [], {}
-    verification = json.loads((RUNS / "verification.json").read_text(encoding="utf-8"))
+    verification = json.loads((runs / "verification.json").read_text(encoding="utf-8"))
     val_scores = {f"{r['condition']}_seed{r['seed']}": r["validation_macro_f1"] for r in verification}
-    baseline_meta = json.loads((BASELINE / "config_and_validation.json").read_text(encoding="utf-8"))
+    baseline_meta = json.loads((baseline / "config_and_validation.json").read_text(encoding="utf-8"))
     val_scores["A"] = next(t["validation_macro_f1"] for t in baseline_meta["trials"]
                            if t["C"] == baseline_meta["selected_C"])
     hashes = {}
@@ -129,8 +138,8 @@ def main() -> None:
             raise ValueError(f"Invalid {split} cohort")
         y = np.array([CLASSES.index(r["label"]) for r in cohort])
         for model in MODELS:
-            path = prediction_path(model, split, args.predictions)
-            hashes[str(path.relative_to(ROOT))] = hashlib.sha256(path.read_bytes()).hexdigest()
+            path = prediction_path(model, split, args.predictions, baseline, runs)
+            hashes[str(path.relative_to(evidence_root))] = hashlib.sha256(path.read_bytes()).hexdigest()
             pred = read_predictions(path, split, cohort)
             predictions[model, split] = pred
             f1 = float(f1_score(y, pred, labels=list(range(4)), average="macro", zero_division=0))
@@ -228,17 +237,19 @@ def main() -> None:
                 continue
             case = candidates[col]
             source = by_id[case["id"]]
-            path = ROOT / source["local_path"]
-            if hashlib.sha256(path.read_bytes()).hexdigest() != source["sha256"]:
-                raise ValueError(f"Image hash mismatch: {path}")
-            with Image.open(path) as image:
-                ax.imshow(image.convert("RGB"))
+            if not args.skip_error_images:
+                path = ROOT / source["local_path"]
+                if hashlib.sha256(path.read_bytes()).hexdigest() != source["sha256"]:
+                    raise ValueError(f"Image hash mismatch: {path}")
+                with Image.open(path) as image:
+                    ax.imshow(image.convert("RGB"))
             ax.set_title(f"{treatment} {outcome}: {case['id'][:8]}\n{case['label']}  +{case['wins']}/-{case['losses']}",
                          fontsize=8)
             selected.append({"treatment": treatment, "outcome": outcome, "id": case["id"]})
     fig.suptitle("Matched error examples: wins/losses across three seeds")
     fig.tight_layout()
-    fig.savefig(args.out / "matched_error_examples.png", dpi=150)
+    if not args.skip_error_images:
+        fig.savefig(args.out / "matched_error_examples.png", dpi=150)
     plt.close(fig)
     (args.out / "selected_error_examples.json").write_text(json.dumps(selected, indent=2) + "\n", encoding="utf-8")
     report = [
@@ -277,7 +288,7 @@ def main() -> None:
                    "|---|---:|---:|---:|"])
     for item in verification:
         model = f"{item['condition']}_seed{item['seed']}"
-        history = json.loads((RUNS / model / "history.json").read_text(encoding="utf-8"))
+        history = json.loads((runs / model / "history.json").read_text(encoding="utf-8"))
         count = sum(epoch["replacements"] for epoch in history)
         if count != item["replacements"] or len(history) != 4:
             raise ValueError(f"History and verification mismatch: {model}")
@@ -304,7 +315,8 @@ def main() -> None:
         "are displayed; the same image can have wins and losses across seeds or appear in both treatments. "
         "The complete image-level paired predictions are in `matched_errors.csv`. "
         "These descriptive examples cannot establish why a prediction changed.",
-        "", "![Matched error examples](matched_error_examples.png)", "",
+        "", ("Image panel omitted because --skip-error-images was specified."
+             if args.skip_error_images else "![Matched error examples](matched_error_examples.png)"), "",
         "The 32-image external cohort is small, class labels and photo independence are uncertain, "
         "and the conservative masks can retain background or miss some leaf pixels. "
         "The locked four-epoch budget is compute-limited. No causal mechanism or external benefit is established.",

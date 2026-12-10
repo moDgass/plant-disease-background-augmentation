@@ -1,0 +1,47 @@
+{
+  "classes": [
+    "early_blight",
+    "late_blight",
+    "bacterial_spot",
+    "septoria_leaf_spot"
+  ],
+  "manifest_sha256": "231da03cd1a7bc8d93f6b0c179b1519c68b3401b4cbecb2396fa16b016f72db9",
+  "seed": 365,
+  "limit_per_class": null,
+  "train_count": 4759,
+  "validation_count": 1024,
+  "selected_C": 1.0,
+  "trials": [
+    {
+      "C": 0.01,
+      "validation_macro_f1": 0.6260633131192268
+    },
+    {
+      "C": 0.1,
+      "validation_macro_f1": 0.6677745093541271
+    },
+    {
+      "C": 1.0,
+      "validation_macro_f1": 0.6915832674451592
+    },
+    {
+      "C": 10.0,
+      "validation_macro_f1": 0.6895139121505629
+    }
+  ],
+  "runtime_seconds": 69.97376790000999,
+  "code_identity": {
+    "git_head": null,
+    "script_sha256": {
+      "scripts/audit_images.py": "b619371e9c8f2734e9d9009f0b89b72998935957f483cd4f398bf9cfbaef020c",
+      "scripts/audit_masks.py": "b894c702f68882469c16afd3129236d3db4191fde9f6291f8e788b34fc5767ca",
+      "scripts/baseline.py": "81f954ffcead15e9bef2161a355c99148dcd44763ee32c0d31b8cfd9c66ef139",
+      "scripts/check_environment.py": "4b9c41d0b84f895e3e007929d52ff352213aa34682327b8f8b44e95fd8bd85c4",
+      "scripts/cnn.py": "580d8526b2a464a28f65dac8bf9f51a5f394cb68a6b2936e9e1289167a1c0efa",
+      "scripts/extract_plantdoc.py": "442932ea423463f35f76de98d818f92f1e24029575df026ef74f1e68cae309b9",
+      "scripts/freeze_manifest.py": "8b5025f973b3497f1f3c71b187a6a1c034e396d73c6843c38a5d3227ac0aec57",
+      "scripts/predict_baseline.py": "4c5c7a924b13dd0eb1465420d4d085ab80743aa16d0fc609018025c296a62d94",
+      "scripts/provenance.py": "688d290c3db86eb7da6e29779dfad9f80975cc94be8568aef8bc53969496ef2f"
+    }
+  }
+}

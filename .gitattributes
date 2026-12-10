@@ -1,2 +1,4 @@
 # Frozen CSV evidence is checked by byte-level SHA-256; preserve its original bytes.
 data/**/*.csv -text
+# Published evidence preserves the original, hash-verified files byte-for-byte.
+evidence/** -text whitespace=cr-at-eol

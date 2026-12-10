@@ -25,9 +25,9 @@ and training used a compute-limited four-epoch budget.
 
 - Final paper: [paper/main.pdf](paper/main.pdf); editable LaTeX source and
   build assets are in [paper/](paper/).
-- Final editable presentation: [submission/final_presentation.pptx](submission/final_presentation.pptx).
-- Matching presentation PDF: [submission/final_presentation.pdf](submission/final_presentation.pdf).
-- Standalone scripts, embedded notes, and Q&A: [submission/speaker_notes.md](submission/speaker_notes.md).
+- Optional project overview: [PowerPoint](submission/final_presentation.pptx)
+  and its [matching PDF](submission/final_presentation.pdf).
+- Saved predictions and canonical analysis: [evidence/](evidence/).
 - Frozen cohort, class mapping, terms, exclusions, grouping, and limitations:
   [DATASET_AUDIT.md](DATASET_AUDIT.md).
 - Protocol, training history, locked evidence, and project limitations:
@@ -55,23 +55,23 @@ training. To verify the completed matched runs, checkpoints are also required:
 
 ## Reproduce analysis from saved predictions
 
-The locked per-image predictions and canonical report are in
-`outputs/locked_evaluation_20261127/`. From the repository root, regenerate
-analysis without training or inference into a new directory:
+The tracked [evidence/](evidence/) directory contains the original 30
+prediction CSVs, verification records, four-epoch histories and canonical
+analysis. From the repository root, regenerate metrics, paired comparisons
+and their report without datasets, checkpoints, training or inference:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts\analyze_locked_predictions.py --predictions outputs\locked_evaluation_20261127\predictions --out outputs\analysis_reproduction
+.\.venv\Scripts\python.exe scripts\verify_evidence.py
+.\.venv\Scripts\python.exe scripts\analyze_locked_predictions.py --evidence-root evidence --skip-error-images --out outputs\analysis_reproduction
 ```
 
-The analysis command needs the frozen manifest, all 20 locked holdout and
-external prediction CSVs, source-validation prediction CSVs for A and the
-nine CNN runs, their compact verification/configuration records, and the nine
-four-epoch histories used to report realized replacement rates. It does not
-need model checkpoints. Only the small image subset selected for the locked
-error-example figure is needed to regenerate that visual; it is included in
-the reviewer package. The analysis report uses the fixed four
-classes and saved evaluation cohorts; it does not select models or change
-locked exclusions.
+Compare the generated metric CSVs, confusion matrices and paired comparisons
+with `evidence/outputs/locked_evaluation_20261127/analysis_final/`. The
+image-panel visualization is omitted in this mode; the original canonical
+panel is retained in that directory. The frozen manifest remains in
+`data/manifests/`. The analysis uses fixed cohorts and four classes; it does
+not select models or change locked exclusions. `evidence/SHA256SUMS` records
+the SHA-256 of every tracked evidence file, relative to `evidence/`.
 
 To reproduce the paper's generated tables and figure, use
 `paper/generate_tables.py`. This stricter check also requires the local final
@@ -94,8 +94,7 @@ verified. These declarations are not legal advice. The labels are repository
 folder labels, not independent diagnoses.
 
 The selected raw images, mask PNGs, and full model outputs are local files
-excluded from Git; they are not published or downloadable from this
-repository. There is no public artifact URL. For a fresh dataset checkout,
+excluded from Git; they are not published in this repository. For a fresh dataset checkout,
 follow the pinned-object fetch and extraction steps in
 [DATASET_AUDIT.md](DATASET_AUDIT.md), then run the preparation and split
 verification entry points:
@@ -134,9 +133,9 @@ The evaluation exporter and locked analysis scripts are
 `scripts/analyze_locked_predictions.py`. Never use PlantDoc for fitting,
 hyperparameter selection, checkpoint selection, or training-time backgrounds.
 
-## Paper and presentation generation
+## Paper and optional presentation generation
 
-Regenerate editable slides and speaker notes into a new/empty output folder
+Regenerate the optional editable slides into a new/empty output folder
 without redirecting the generator's source root:
 
 ```powershell

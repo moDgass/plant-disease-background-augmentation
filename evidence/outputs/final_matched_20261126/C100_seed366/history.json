@@ -1,0 +1,62 @@
+[
+  {
+    "epoch": 1,
+    "training_loss": 0.5556296853176008,
+    "validation_macro_f1": 0.8642947376155593,
+    "replacements": 4158,
+    "replacement_rate_all_images": 0.8737129649085943,
+    "replacement_rate_eligible": 1.0,
+    "replacements_by_class": {
+      "early_blight": 497,
+      "late_blight": 1160,
+      "bacterial_spot": 1339,
+      "septoria_leaf_spot": 1162
+    },
+    "epoch_seconds": 22179.486581999998
+  },
+  {
+    "epoch": 2,
+    "training_loss": 0.2062931040000154,
+    "validation_macro_f1": 0.9160969749236663,
+    "replacements": 4158,
+    "replacement_rate_all_images": 0.8737129649085943,
+    "replacement_rate_eligible": 1.0,
+    "replacements_by_class": {
+      "early_blight": 497,
+      "late_blight": 1160,
+      "bacterial_spot": 1339,
+      "septoria_leaf_spot": 1162
+    },
+    "epoch_seconds": 210.3884711999999
+  },
+  {
+    "epoch": 3,
+    "training_loss": 0.13932533803125668,
+    "validation_macro_f1": 0.9434677081948164,
+    "replacements": 4158,
+    "replacement_rate_all_images": 0.8737129649085943,
+    "replacement_rate_eligible": 1.0,
+    "replacements_by_class": {
+      "early_blight": 497,
+      "late_blight": 1160,
+      "bacterial_spot": 1339,
+      "septoria_leaf_spot": 1162
+    },
+    "epoch_seconds": 210.4539259000012
+  },
+  {
+    "epoch": 4,
+    "training_loss": 0.10878099174710176,
+    "validation_macro_f1": 0.9484380359155548,
+    "replacements": 4158,
+    "replacement_rate_all_images": 0.8737129649085943,
+    "replacement_rate_eligible": 1.0,
+    "replacements_by_class": {
+      "early_blight": 497,
+      "late_blight": 1160,
+      "bacterial_spot": 1339,
+      "septoria_leaf_spot": 1162
+    },
+    "epoch_seconds": 200.5832092000055
+  }
+]

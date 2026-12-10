@@ -1,0 +1,131 @@
+{
+  "metric": "macro-F1 with fixed four classes and zero_division=0",
+  "resamples": 10000,
+  "random_seed": 3652026,
+  "method": "paired class-stratified group bootstrap, same draws across conditions and seeds",
+  "interval_scope": "finite-test uncertainty conditional on these three fitted seeds; not seed uncertainty",
+  "external_group_caveat": "unknown provenance singleton placeholders assumed independent; may understate uncertainty",
+  "missing_class_policy": "stratification retains every observed class; original cohorts must include all four",
+  "comparisons": [
+    {
+      "split": "holdout",
+      "comparison": "C50 - B",
+      "seed_differences": {
+        "365": -0.014580981912656221,
+        "366": -0.01897925268825329,
+        "367": -0.016176734073210963
+      },
+      "mean_difference": -0.016578989558040158,
+      "seed_sample_sd": 0.0022265564354343654,
+      "bootstrap_mean_95_percentile_ci": [
+        -0.027383729782685433,
+        -0.006174176085488336
+      ],
+      "bootstrap_seed_95_percentile_ci": {
+        "365": [
+          -0.028794676470027987,
+          -0.001111388521038123
+        ],
+        "366": [
+          -0.03490022072753854,
+          -0.0037656913491701197
+        ],
+        "367": [
+          -0.029720330423176202,
+          -0.0033479233534398846
+        ]
+      },
+      "n_groups": 254
+    },
+    {
+      "split": "holdout",
+      "comparison": "C100 - B",
+      "seed_differences": {
+        "365": -0.035508201826559005,
+        "366": -0.025611644595404548,
+        "367": -0.03574477569647172
+      },
+      "mean_difference": -0.03228820737281176,
+      "seed_sample_sd": 0.005783282777927772,
+      "bootstrap_mean_95_percentile_ci": [
+        -0.048770797621031876,
+        -0.016596372926825562
+      ],
+      "bootstrap_seed_95_percentile_ci": {
+        "365": [
+          -0.05778242141952335,
+          -0.014808688386606518
+        ],
+        "366": [
+          -0.04470422630322494,
+          -0.007844997866805844
+        ],
+        "367": [
+          -0.05270232112848729,
+          -0.01899313503904333
+        ]
+      },
+      "n_groups": 254
+    },
+    {
+      "split": "external_test",
+      "comparison": "C50 - B",
+      "seed_differences": {
+        "365": -0.02395780961957439,
+        "366": 0.02613304093567248,
+        "367": 0.06371992233548296
+      },
+      "mean_difference": 0.021965051217193683,
+      "seed_sample_sd": 0.04398721716494156,
+      "bootstrap_mean_95_percentile_ci": [
+        -0.0691159517680163,
+        0.11082644989571609
+      ],
+      "bootstrap_seed_95_percentile_ci": {
+        "365": [
+          -0.1407773422697991,
+          0.10728396842926878
+        ],
+        "366": [
+          -0.13889955409041083,
+          0.17913230690653625
+        ],
+        "367": [
+          -0.031161945742689247,
+          0.17727857062895416
+        ]
+      },
+      "n_groups": 32
+    },
+    {
+      "split": "external_test",
+      "comparison": "C100 - B",
+      "seed_differences": {
+        "365": 0.08829050851109665,
+        "366": -0.06507799476065734,
+        "367": 0.028611563202356027
+      },
+      "mean_difference": 0.017274692317598445,
+      "seed_sample_sd": 0.07731020585956133,
+      "bootstrap_mean_95_percentile_ci": [
+        -0.11875185198502836,
+        0.14544196874854123
+      ],
+      "bootstrap_seed_95_percentile_ci": {
+        "365": [
+          -0.09523809523809529,
+          0.2732113116000445
+        ],
+        "366": [
+          -0.23645463573360387,
+          0.09569807642216424
+        ],
+        "367": [
+          -0.1170353295495917,
+          0.18670125868495438
+        ]
+      },
+      "n_groups": 32
+    }
+  ]
+}

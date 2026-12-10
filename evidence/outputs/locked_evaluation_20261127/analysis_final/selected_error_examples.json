@@ -1,0 +1,82 @@
+[
+  {
+    "treatment": "C50",
+    "outcome": "wins",
+    "id": "c7f35ff82b24a4752f71"
+  },
+  {
+    "treatment": "C50",
+    "outcome": "wins",
+    "id": "7c5a50dbbd70d3ac1f04"
+  },
+  {
+    "treatment": "C50",
+    "outcome": "wins",
+    "id": "fb5eca73aac02d0ca766"
+  },
+  {
+    "treatment": "C50",
+    "outcome": "wins",
+    "id": "bf71712fe56b0f5bed0a"
+  },
+  {
+    "treatment": "C50",
+    "outcome": "losses",
+    "id": "241b119f5b9b642852ea"
+  },
+  {
+    "treatment": "C50",
+    "outcome": "losses",
+    "id": "70c730b9e4017079664c"
+  },
+  {
+    "treatment": "C50",
+    "outcome": "losses",
+    "id": "62fda0598ab55a66ead2"
+  },
+  {
+    "treatment": "C50",
+    "outcome": "losses",
+    "id": "d23c42a80fe94936ea94"
+  },
+  {
+    "treatment": "C100",
+    "outcome": "wins",
+    "id": "7c5a50dbbd70d3ac1f04"
+  },
+  {
+    "treatment": "C100",
+    "outcome": "wins",
+    "id": "bf71712fe56b0f5bed0a"
+  },
+  {
+    "treatment": "C100",
+    "outcome": "wins",
+    "id": "3d955baf05850fcf349e"
+  },
+  {
+    "treatment": "C100",
+    "outcome": "wins",
+    "id": "a3247587fb727793a064"
+  },
+  {
+    "treatment": "C100",
+    "outcome": "losses",
+    "id": "241b119f5b9b642852ea"
+  },
+  {
+    "treatment": "C100",
+    "outcome": "losses",
+    "id": "62fda0598ab55a66ead2"
+  },
+  {
+    "treatment": "C100",
+    "outcome": "losses",
+    "id": "37eb91e6e7881bb051a5"
+  },
+  {
+    "treatment": "C100",
+    "outcome": "losses",
+    "id": "d23c42a80fe94936ea94"
+  }
+]

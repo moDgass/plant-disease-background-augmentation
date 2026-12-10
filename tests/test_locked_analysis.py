@@ -1,4 +1,6 @@
 import csv
+import hashlib
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -9,9 +11,38 @@ from sklearn.metrics import f1_score
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import analyze_locked_predictions as analysis
+from verify_evidence import verify_evidence
 
 
 class LockedAnalysisTests(unittest.TestCase):
+    def test_evidence_verifier_rejects_modified_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "prediction.csv").write_bytes(b"original")
+            digest = hashlib.sha256(b"original").hexdigest()
+            (root / "SHA256SUMS").write_text(f"{digest}  prediction.csv\n", encoding="utf-8")
+            self.assertEqual(verify_evidence(root), 1)
+            (root / "prediction.csv").write_bytes(b"modified")
+            with self.assertRaisesRegex(ValueError, "checksum mismatch"):
+                verify_evidence(root)
+
+    def test_published_evidence_reproduces_locked_metrics_without_images(self):
+        root = Path(__file__).resolve().parents[1]
+        canonical = root / "evidence" / "outputs" / "locked_evaluation_20261127" / "analysis_final"
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory) / "analysis"
+            subprocess.run(
+                [sys.executable, str(root / "scripts" / "analyze_locked_predictions.py"),
+                 "--evidence-root", str(root / "evidence"), "--skip-error-images", "--out", str(output)],
+                cwd=root, check=True, capture_output=True, text=True,
+            )
+            for name in ("model_comparison.csv", "per_class.csv", "confusion_matrices.json",
+                         "paired_comparisons.json", "matched_errors.csv", "selected_error_examples.json"):
+                with self.subTest(name=name):
+                    self.assertEqual((output / name).read_text(encoding="utf-8"),
+                                     (canonical / name).read_text(encoding="utf-8"))
+            self.assertFalse((output / "matched_error_examples.png").exists())
+
     def test_stratified_groups_and_paired_identical_predictions(self):
         cohort = [{"id": f"{label}_{i}", "label": label, "group_id": f"{label}_{i // 2}"}
                   for label in analysis.CLASSES for i in range(4)]
