@@ -1,4 +1,4 @@
-"""Code identity for reproducible runs in a repository without commits."""
+"""Record script hashes and the current Git commit when available."""
 
 import hashlib
 import subprocess

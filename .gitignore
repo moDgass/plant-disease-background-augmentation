@@ -16,6 +16,8 @@ htmlcov/
 /artifacts/
 /backups/
 /submission/speaker_notes.md
+/submission/submission_checklist.md
+/STATUS.md
 
 # LaTeX build intermediates; retain the final paper PDF and generated tables.
 /paper/*.aux

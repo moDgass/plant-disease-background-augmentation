@@ -114,7 +114,7 @@ misdiagnoses. Target effective sample size may be smaller than 32.
 
 ## Reproduce / verify
 
-The current checkout already has local raw data. From the project root:
+After obtaining the pinned raw data as described below, from the project root:
 
 ```powershell
 .\.venv\Scripts\python.exe scripts\extract_plantdoc.py

@@ -3,7 +3,6 @@ from __future__ import annotations
 import argparse
 import csv
 import json
-import re
 import statistics
 import zipfile
 from pathlib import Path
@@ -318,9 +317,6 @@ def make_mask_panels() -> list[Path]:
     return result
 
 
-def add_notes(slide, text: str) -> None:
-    notes = slide.notes_slide.notes_text_frame
-    notes.text = text
 
 
 def add_line(slide, x1, y1, x2, y2, color, width=1.5, dash=None):
@@ -547,236 +543,6 @@ def draw_baseline_class_accuracy(slide, class_accuracy: dict[str, tuple[int, int
         add_text(slide, f"{tick:.0%}", x - 0.2, 5.95, 0.4, 0.22, size=10, color=MUTED, align=PP_ALIGN.CENTER)
 
 
-def build_presentation(
-    manifest_rows: list[dict[str, str]],
-    model_rows: list[dict[str, str]],
-    paired: dict,
-) -> None:
-    prs = Presentation()
-    prs.slide_width = Inches(13.333)
-    prs.slide_height = Inches(7.5)
-    blank = prs.slide_layouts[6]
-
-    # 1. Opening
-    s = prs.slides.add_slide(blank)
-    set_background(s, NAVY)
-    s.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(0.18), Inches(7.5)).fill.solid()
-    accent = s.shapes[-1]
-    accent.fill.fore_color.rgb = RGBColor.from_string(TEAL)
-    accent.line.fill.background()
-    add_text(s, "Can changing the background\nhelp a plant disease model transfer?", 0.9, 1.0, 11.6, 1.75, size=34, color=WHITE, bold=True)
-    add_text(s, "A controlled test on four tomato diseases", 0.95, 3.08, 10.4, 0.55, size=22, color="B9D7DD")
-    add_text(s, "Mohamed Gassama  •  Emmanuel Akanle  •  Michael Bekele", 0.95, 4.12, 11.5, 0.45, size=19, color=WHITE)
-    add_text(s, "Provisional final presentation • 7 slides • estimated speaking time 7:55", 0.95, 6.7, 11.6, 0.28, size=12, color="D4E1E7")
-    add_notes(
-        s,
-        "Mohamed — about 0:50.\n"
-        "Hello, we are Mohamed Gassama, Emmanuel Akanle, and Michael Bekele. We asked whether changing the background during training helps a tomato disease classifier transfer to images from a different dataset. The key is to change the background treatment while holding the neural-network experiment as constant as we can.",
-    )
-
-    # 2. Dataset/domain contrast
-    s = prs.slides.add_slide(blank)
-    set_background(s)
-    add_title(s, "Same disease labels, different image settings", 2)
-    s.shapes.add_picture(str(montage_path), Inches(0.55), Inches(1.15), width=Inches(8.05), height=Inches(4.05))
-    add_card(
-        s, 8.82, 1.18, 3.95, 1.45, "Source: PlantVillage",
-        "4,759 train  •  1,024 validation\n1,016 grouped holdout",
-        accent=BLUE, body_size=16,
-    )
-    add_card(
-        s, 8.82, 2.83, 3.95, 1.48, "External: Cropped PlantDoc",
-        "39 test candidates → 32 retained\n8 early • 10 late • 5 bacterial • 9 Septoria",
-        accent=GOLD, body_size=15,
-    )
-    add_text(
-        s,
-        "7 candidates excluded for label ambiguity or multi-image slides. Both PlantDoc splits stayed out of training/model selection. Scene cues may correlate with labels, then shift in field photos.",
-        8.9, 4.38, 3.75, 1.08, size=11, color=INK,
-    )
-    add_text(
-        s,
-        "Images: pinned PlantVillage (Mohanty et al., 2016) and PlantDoc (Singh et al., 2020). Background cue motivation: Xiao et al. (2021). Folder labels are not independent diagnoses.",
-        0.68, 5.52, 12.0, 0.65, size=11, color=MUTED,
-    )
-    add_notes(
-        s,
-        "Mohamed — about 1:00.\n"
-        "The source data are PlantVillage, split into training, validation, and a grouped source holdout. The separate external data are the published Cropped PlantDoc test images. The montage shows one actual repository image per class and dataset, only to illustrate the visual settings; it is not a curated performance example. We retained 32 of 39 PlantDoc test candidates: eight early blight, ten late blight, five bacterial spot, and nine Septoria. Seven candidates were excluded because of label ambiguity or multi-image slides. The training and validation source images never include either PlantDoc split. A key caveat is that these are folder labels, not expert-confirmed diagnoses. Background-bias work motivates the question: a classifier can use scene cues correlated with labels, and those cues may not transfer. It does not imply replacement must improve performance.",
-    )
-
-    # 3. Matched protocol
-    s = prs.slides.add_slide(blank)
-    set_background(s)
-    add_title(s, "One shared CNN pipeline; vary replacement probability", 3)
-    add_card(s, 0.62, 1.18, 3.82, 1.3, "B  •  0%", "No background replacement", accent=BLUE, body_size=17)
-    add_card(s, 4.76, 1.18, 3.82, 1.3, "C50  •  50%", "Primary comparison vs B", accent=TEAL, body_size=17)
-    add_card(s, 8.9, 1.18, 3.82, 1.3, "C100  •  100%", "Secondary frequency condition", accent=GOLD, body_size=17)
-    add_rich_bullets(
-        s,
-        [
-            "MobileNetV3-Small with ImageNet initialization; new four-class head",
-            "224×224 inputs • AdamW • learning rate 0.0001 • batch size 16",
-            "Same four-epoch cosine schedule and source-validation checkpoint rule",
-            "Three paired seeds: 365, 366, 367; same ordinary augmentation and source cohort",
-        ],
-        0.82, 2.85, 7.3, 3.0, size=16,
-    )
-    add_card(
-        s, 8.48, 2.88, 4.05, 2.05, "Reference model A",
-        "RGB color histograms + local texture (LBP) with logistic regression; preprocessing fit on source training data.",
-        accent=BLUE, body_size=15,
-    )
-    add_text(s, "Replacement probabilities apply only to images passing the frozen mask screen.", 0.9, 6.12, 11.8, 0.45, size=15, color=NAVY, bold=True)
-    add_notes(
-        s,
-        "Emmanuel — about 1:10.\n"
-        "Our main comparison uses one MobileNetV3-Small training implementation. In accessible terms, it is a compact image classifier that starts from visual features learned on ImageNet, then learns four tomato disease labels. The conditions differ in the chance of replacing the background: zero percent for B, fifty percent for C50, and one hundred percent for C100—but those probabilities apply only when an image has a usable mask. We paired three seeds and matched initialization, source images, standard augmentation, optimizer, learning-rate schedule, batch size, four-epoch budget, and source-validation checkpoint selection. The four epochs are compute-limited, not proof of convergence. Model A is a simpler color-and-texture logistic-regression reference, not the primary comparison.",
-    )
-
-    # 4. Masks and realized exposure
-    s = prs.slides.add_slide(blank)
-    set_background(s)
-    add_title(s, "Conservative masks preserve lesions—but are imperfect", 4)
-    known_failure = ROOT / "artifacts" / "mask_hull_v3_20261126" / "sample" / "early_blight_68e8df20bebec3dade74.png"
-    add_picture_contained(s, known_failure, 0.6, 1.32, 6.2, 2.45)
-    add_text(s, "Known failure: upstream segmentation drops tissue; final hull retains it.", 0.72, 3.82, 5.95, 0.35, size=12, color=MUTED)
-    add_card(
-        s, 7.05, 1.25, 5.62, 1.0, "Eligibility",
-        "4,158 / 4,759 passed (87.4% of training cohort).",
-        accent=TEAL, body_size=16,
-    )
-    add_card(
-        s, 7.05, 2.47, 5.62, 1.12, "Shared cohort",
-        "Rejected masks remain in all conditions with ordinary augmentation; only replacement is skipped.",
-        accent=BLUE, body_size=15,
-    )
-    add_text(
-        s,
-        "By class: early 497/700 • late 1,160/1,333 • bacterial 1,339/1,487 • Septoria 1,162/1,239",
-        0.68, 4.45, 12.0, 0.45, size=15, color=INK, bold=True,
-    )
-    add_text(
-        s,
-        "Observed whole-training-cohort replacement: B 0% • C50 43.07–44.11% • C100 87.37%. A 5-pixel hull margin can retain original background or shadows; automatic screens + sampled visual QA do not certify every mask.",
-        0.72, 5.18, 11.9, 1.05, size=16, color=NAVY,
-    )
-    add_text(s, "Mask example: frozen v3 audit artifact; PlantVillage pinned source image.", 0.75, 6.55, 11.9, 0.25, size=10, color=MUTED)
-    add_notes(
-        s,
-        "Emmanuel — about 1:15.\n"
-        "The original idea of using the upstream segmentation directly failed a known quality check because it removed diseased tissue. The final method uses a conservative hull around segmented foreground with a five-pixel margin and automatic alignment and dark-region checks. This slide shows an actual audit artifact: the upstream segmentation is visibly incomplete, while the final mask preserves more of the lesion-bearing leaf, at the cost of retaining some background. Of 4,759 training images, 4,158 passed; eligibility varies by class, from 497 of 700 early-blight images to 1,339 of 1,487 bacterial-spot images. Failed masks stay in the shared training cohort and receive ordinary augmentation in every condition. The nominal probabilities are not the full-cohort rates: saved logs show 43.07 to 44.11 percent for C50 and 87.37 percent for C100. Some replacement opportunities are lost to rejected masks and stochastic draws.",
-    )
-
-    # 5. Tradeoff plot
-    s = prs.slides.add_slide(blank)
-    set_background(s)
-    add_title(s, "External averages rise slightly; source holdout falls", 5)
-    s.shapes.add_picture(str(tradeoff_path), Inches(0.62), Inches(1.17), width=Inches(8.55), height=Inches(4.25))
-    add_card(
-        s, 9.38, 1.35, 3.32, 1.42, "PlantDoc mean macro-F1",
-        "B 0.4414\nC50 0.4634\nC100 0.4587",
-        accent=TEAL, body_size=16,
-    )
-    add_card(
-        s, 9.38, 3.02, 3.32, 1.55, "PlantVillage holdout mean",
-        "B 0.9792\nC50 0.9626\nC100 0.9469",
-        accent=RED, body_size=16,
-    )
-    add_text(
-        s,
-        "Each colored line is one paired seed; dark diamonds are means. Axes use separate scales. Nominal replacement probability is shown.",
-        0.75, 5.72, 12.0, 0.62, size=14, color=MUTED,
-    )
-    add_notes(
-        s,
-        "Michael — about 1:10.\n"
-        "This plot puts the transfer tradeoff side by side. Each colored line follows one matched seed from no replacement to fifty and one hundred percent; the dark diamonds are means. The two panels have separate vertical scales, so compare trends, not vertical distances between panels. Mean PlantDoc macro-F1 rises from 0.4414 for B to 0.4634 for C50 and 0.4587 for C100. At the same time, mean source-holdout macro-F1 falls from 0.9792 to 0.9626 and then 0.9469. All six paired replacement-minus-B holdout differences are negative. The external scores vary considerably across seeds; means alone are not evidence of a reliable improvement.",
-    )
-
-    # 6. Primary result and observed error
-    s = prs.slides.add_slide(blank)
-    set_background(s)
-    add_title(s, "Primary result: +2.20 points, but inconclusive", 6)
-    add_card(
-        s, 0.72, 1.18, 5.6, 1.45, "C50 − B on PlantDoc macro-F1",
-        "+0.021965  (+2.20 percentage points)\nPaired 95% bootstrap interval: [−0.0691, +0.1108]",
-        accent=TEAL, body_size=17,
-    )
-    add_card(
-        s, 6.62, 1.18, 5.95, 1.45, "C100 − B (secondary)",
-        "+0.017275  (+1.73 points)\nPaired 95% interval: [−0.1188, +0.1454]",
-        accent=GOLD, body_size=17,
-    )
-    add_text(
-        s,
-        "C50 paired seed differences: −0.0240 • +0.0261 • +0.0637\nC100: +0.0883 • −0.0651 • +0.0286",
-        0.82, 2.92, 11.8, 0.62, size=17, color=NAVY, bold=True,
-    )
-    add_card(
-        s, 0.72, 3.82, 5.58, 1.45, "What the interval means",
-        "10,000 paired, class-stratified group-bootstrap draws; conditions on these 3 fitted seeds and observed class composition. It does not capture all training variability.",
-        accent=BLUE, body_size=14,
-    )
-    bacterial_id = "bf71712fe56b0f5bed0a"
-    bacterial_row = next(row for row in manifest_rows if row["id"] == bacterial_id)
-    bacterial_card = s.shapes.add_shape(
-        MSO_SHAPE.ROUNDED_RECTANGLE, Inches(6.62), Inches(3.82), Inches(5.95), Inches(1.45)
-    )
-    bacterial_card.fill.solid()
-    bacterial_card.fill.fore_color.rgb = RGBColor.from_string(PALE)
-    bacterial_card.line.fill.background()
-    add_text(s, "Bacterial-spot example (n = 5)", 6.84, 3.96, 5.45, 0.3, size=16, color=NAVY, bold=True)
-    add_picture_contained(s, ROOT / bacterial_row["local_path"], 6.84, 4.32, 1.32, 0.78)
-    add_text(
-        s,
-        "B misses all 5 in each seed. The same image (ID bf717…) is correct for C50 only in seed 366 and C100 in seeds 365/366.",
-        8.28, 4.29, 4.0, 0.88, size=13, color=INK,
-    )
-    add_text(
-        s,
-        "Image: Cropped PlantDoc (Singh et al., 2020); folder label unverified. Unknown photo relationships may make image-level uncertainty optimistic.",
-        0.82, 5.7, 11.7, 0.55, size=13, color=MUTED,
-    )
-    add_notes(
-        s,
-        "Michael — about 1:35.\n"
-        "Our primary effect is C50 minus B: plus 0.021965 macro-F1, which is plus 2.20 percentage points. The paired 95 percent interval runs from minus 0.0691 to plus 0.1108, so it includes zero and a meaningful negative effect. The three seed differences are minus 0.0240, plus 0.0261, and plus 0.0637. C100 is secondary, with a similarly inconclusive interval. The bootstrap uses ten thousand class-stratified group resamples and identical paired draws, but it conditions on the three already-fitted seeds and the observed class composition; it is not a measure of all training randomness. Unknown photo relationships in PlantDoc could make the interval too optimistic. The bacterial-spot class has only five images: B gets none right in any seed. The same image (ID bf717…) is correct for C50 only in seed 366 and C100 in seeds 365 and 366. This descriptive example cannot establish a background mechanism or stable class-specific benefit.",
-    )
-
-    # 7. Conclusion
-    s = prs.slides.add_slide(blank)
-    set_background(s, NAVY)
-    add_text(s, "What we can—and cannot—conclude", 0.75, 0.48, 11.9, 0.62, size=29, color=WHITE, bold=True)
-    add_text(s, "Observed: small positive mean external differences; both paired intervals include zero.", 0.82, 1.55, 11.8, 0.85, size=22, color="D4E1E7", bold=True)
-    add_text(s, "Not established: reliable transfer improvement or a causal background-shortcut explanation.", 0.82, 2.65, 11.8, 0.95, size=21, color="F5C47B", bold=True)
-    add_rich_bullets(
-        s,
-        [
-            "Small external sample (n = 32), unequal class support, and uncertain image provenance",
-            "Imperfect masks can retain original backgrounds; mask eligibility differs by class",
-            "Four epochs may leave different learning dynamics under the matched budget",
-            "Next: more independently sourced images, stronger mask QA, and a longer preregistered budget",
-        ],
-        0.95, 4.03, 11.5, 2.15, size=16, color=WHITE,
-    )
-    add_text(s, "Thank you  •  Questions", 0.9, 6.72, 11.5, 0.4, size=20, color="8DDBD2", bold=True)
-    add_notes(
-        s,
-        "Mohamed, Emmanuel, and Michael — about 0:55 total; Mohamed closes.\n"
-        "Mohamed: Our average external scores increased slightly, but the primary comparison is inconclusive, and source holdout declined consistently. We do not claim a reliable transfer gain.\n"
-        "Emmanuel: The external cohort is small, class support is uneven, provenance is unknown, and conservative masks sometimes retain the original scene. The fixed four-epoch budget may also interact with different learning dynamics.\n"
-        "Michael: The next experiment should use more independent field images, more rigorous mask checks, and a longer training budget chosen before target evaluation. Thank you; we welcome questions.\n\n"
-        "Likely questions and concise answers:\n"
-        "1. Why not claim the 2.20-point gain? Because the paired interval includes zero and the three seed effects differ in sign.\n"
-        "2. Does the bootstrap include seed uncertainty? No. It conditions on the three fitted seeds; seed variation is reported separately.\n"
-        "3. Why is C100 not the winner? It is secondary, has mixed seed results, and its interval is also wide and includes zero.\n"
-        "4. Why did the actual C50 rate fall below 50%? The probability applies only to eligible images, and the per-image draw can skip eligible examples.\n"
-        "5. Does this prove background shortcuts? No. Background replacement is a controlled intervention, but no causal shortcut mechanism is established here.\n"
-        "6. Are diagnoses verified? No. The analysis uses repository folder labels, which may contain diagnostic noise.",
-    )
-
-    prs.save(OUT / "final_presentation.pptx")
 
 
 def build_redesigned_presentation(
@@ -835,7 +601,6 @@ def build_redesigned_presentation(
         add_text(slide, tag, x + 0.14, y + 0.08, w - 0.28, 0.28, size=13, color=color, bold=True)
         add_picture_contained(slide, ROOT / path, x + 0.16, y + 0.43, w - 0.32, h - 0.56)
 
-    # 1. Research question and photographic contrast.
     slide = prs.slides.add_slide(blank)
     set_background(slide, NAVY)
     stripe = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(0.16), Inches(7.5))
@@ -907,13 +672,7 @@ def build_redesigned_presentation(
         size=10,
         color="B9C9D0",
     )
-    add_notes(
-        slide,
-        "Mohamed — about 0:45.\n"
-        f"Hello, we are Mohamed Gassama, Emmanuel Akanle, and Michael Bekele. Our question is whether replacing backgrounds during training helps a tomato disease classifier transfer from PlantVillage to Cropped PlantDoc. The left photograph is a PlantVillage source image; the right is a Cropped PlantDoc image with the same repository folder label. Notice how framing, lighting, and the surrounding scene differ. A classifier can learn both leaf symptoms and scene patterns, but this experiment tests a training change; it does not prove that background cues caused any particular error. These are early-blight folder-label examples, not independent diagnoses. Manifest IDs: source {source_early['id']}, external {plantdoc_early['id']}.",
-    )
 
-    # 2. Dataset definitions and examples from all four folder-label classes.
     slide = prs.slides.add_slide(blank)
     set_background(slide, "F8F7F1")
     add_title(slide, "Two datasets, four tomato folder-label classes", 2)
@@ -989,13 +748,7 @@ def build_redesigned_presentation(
         size=9,
         color=MUTED,
     )
-    add_notes(
-        slide,
-        f"Mohamed — about 0:55.\n"
-        f"PlantVillage and Cropped PlantDoc are separate image datasets. PlantVillage supplies the controlled source images; Cropped PlantDoc contributes more varied photographs for external testing. These four examples carry the four repository folder labels we used: early blight, late blight, bacterial spot, and Septoria leaf spot. They illustrate the variation in framing and surrounding context, not independently confirmed diagnoses. We retained 32 of 39 PlantDoc test candidates: eight early blight, ten late blight, five bacterial spot, and nine Septoria. Seven were excluded for ambiguous or conflicting labels or multi-image slides. Neither PlantDoc split was used for training or model selection. Images were selected by fixed manifest-hash ordering, not model success. Their manifest IDs are {displayed_examples}. The repositories are PlantVillage revision 7f7ecc7 and PlantDoc revision 5467f60.",
-    )
 
-    # 3. Dataset separation and matched experiment.
     slide = prs.slides.add_slide(blank)
     set_background(slide, "F8F7F1")
     add_title(slide, "Separate source splits; matched training conditions", 3)
@@ -1073,13 +826,7 @@ def build_redesigned_presentation(
         color=MUTED,
         align=PP_ALIGN.CENTER,
     )
-    add_notes(
-        slide,
-        "Emmanuel — about 1:15.\n"
-        "The three PlantVillage boxes are splits from one source collection: training fits the model, validation selects its checkpoint, and a grouped holdout provides a separate source evaluation. Known leaf groups stay together in the holdout. PlantDoc is shown separately because it is a different dataset, not another PlantVillage split; none of its images is used to train or choose a model. MobileNetV3-Small is a compact convolutional neural network pretrained on ImageNet, then adapted with a new output layer for our four folder-label classes. B uses no replacement. C50 and C100 apply a fifty- or one-hundred-percent replacement probability to each eligible image. We matched the CNN settings across three paired seeds: 365, 366, and 367, with 224-pixel inputs, batch size 16, AdamW, four epochs, and checkpoint choice by source-validation macro-F1. A seed is a repeatable randomized run setting; pairing it lets us compare conditions under shared starting settings. The four-epoch budget is limited and does not establish convergence. Model A is a simpler reference using color and texture histograms with logistic regression.",
-    )
 
-    # 4. Auditable mask example and rates.
     slide = prs.slides.add_slide(blank)
     set_background(slide, "F8F7F1")
     add_title(slide, "Masking needed a conservative fix to keep diseased tissue", 4)
@@ -1142,13 +889,7 @@ def build_redesigned_presentation(
         color=MUTED,
         align=PP_ALIGN.CENTER,
     )
-    add_notes(
-        slide,
-        "Emmanuel — about 1:15.\n"
-        f"Our first mask attempt relied too literally on an upstream segmented version. In this known audit example, that segmentation removes part of the diseased leaf. We switched to a conservative hull-based mask with a five-pixel margin and automatic alignment and dark-region checks, so more lesion-bearing pixels are kept. The tradeoff is that some original background or shadow can remain inside the mask. This is a real project audit example from PlantVillage early blight (manifest ID 68e8df20bebec3dade74), not a fabricated training output. The same eligibility screen accepted {eligible_count:,} of {training_count:,} training images ({eligibility_percent:.1f}%). Images with rejected masks remain in all three conditions and still receive ordinary augmentation; only replacement is skipped. The stated zero, fifty, and one-hundred percent rates are probabilities among eligible images. Actual full-cohort replacement was zero, {c50_actual} for C50, and {c100_actual} for C100. We used automatic checks across masks and a selected visual audit; sampled review cannot certify every image.",
-    )
 
-    # 5. Source versus external results.
     slide = prs.slides.add_slide(blank)
     set_background(slide, "F8F7F1")
     add_title(slide, "Replacement trades source performance for uncertain transfer", 5)
@@ -1187,13 +928,7 @@ def build_redesigned_presentation(
         color=MUTED,
         align=PP_ALIGN.CENTER,
     )
-    add_notes(
-        slide,
-        "Michael — about 1:10.\n"
-        "This chart follows the same three seeds across the conditions, with seed colors kept consistent: blue, amber, and teal. The dark diamonds show the mean. The left panel is the PlantVillage grouped source holdout, where replacement lowers the average from about 0.979 for B to 0.963 for C50 and 0.947 for C100; all six paired differences are negative. The right panel is the 32-image Cropped PlantDoc test. Its mean rises from about 0.441 to 0.463 for C50, then is 0.459 for C100, but the seed lines move in different directions. The vertical scales are intentionally different to show each panel clearly, so use the printed ranges rather than comparing line heights between panels. Macro-F1 means we calculate an F1 score separately for each disease and then average the four scores, giving each disease equal weight despite different sample counts. The x positions are nominal probabilities among eligible images, not full-cohort replacement fractions.",
-    )
 
-    # 6. Primary result and paired uncertainty.
     slide = prs.slides.add_slide(blank)
     set_background(slide, "F8F7F1")
     add_title(slide, "C50 is positive on average, but the result is inconclusive", 6)
@@ -1232,14 +967,7 @@ def build_redesigned_presentation(
         color=MUTED,
         align=PP_ALIGN.CENTER,
     )
-    add_notes(
-        slide,
-        "Michael — about 1:15.\n"
-        "The horizontal line for each treatment shows the paired 95 percent bootstrap interval; the dot is the mean difference from B. The dashed vertical line marks zero, meaning no average difference. C50 is our primary comparison: plus 0.0220 macro-F1, or plus 2.20 percentage points, with an interval from minus 6.91 to plus 11.08 points. The interval crosses zero, so the result remains inconclusive. C100 is secondary: plus 0.0173, about plus 1.73 points, with an interval from minus 11.88 to plus 14.54 points. The bootstrap resamples external examples in class-stratified groups and uses paired draws across models. It conditions on the three fitted seeds and the observed class composition; it does not include all training-seed variability. The PlantDoc image sources are unknown. If several images come from the same original photograph or source, treating singleton placeholders as independent could make uncertainty look too small.\n\n"
-        "The exact macro-F1 differences are +0.021965 for C50 and +0.017275 for C100. C50 seed differences are −0.02396, +0.02613, and +0.06372; C100 seed differences are +0.08829, −0.06508, and +0.02861. Seed-level sample SDs are 0.04399 for C50 and 0.07731 for C100. The interval conditions on these three fitted seeds and the observed class composition; it does not quantify all training variability.",
-    )
 
-    # 7. Descriptive external error analysis.
     slide = prs.slides.add_slide(blank)
     set_background(slide, "F8F7F1")
     add_title(slide, "External errors: bacterial spot was hardest for baseline B", 7)
@@ -1285,15 +1013,7 @@ def build_redesigned_presentation(
         size=10,
         color=MUTED,
     )
-    add_notes(
-        slide,
-        "Michael — about 1:00.\n"
-        "This chart summarizes baseline B's correct predictions by the repository folder label. Its three seed runs make three predictions for each external image, so the denominators are three times the image support: 24 for early blight, 30 for late blight, 15 for bacterial spot, and 27 for Septoria. These repeated predictions help show how this fitted set of runs behaved, but they are not 96 independent photographs. The image is one retained PlantDoc example with the bacterial-spot folder label; B missed it in every seed. Across the class, B got zero of five bacterial-spot images correct in each seed. The image and chart describe errors, not a verified diagnosis or a proven background cause.\n\n"
-        "--- BACKUP EVIDENCE (NOT SPOKEN) ---\n"
-        "Across all three B seeds, counts are early blight 15/24, late blight 24/30, bacterial spot 0/15, and Septoria leaf spot 13/27. The external image support is 8, 10, 5, and 9 respectively. The evaluated bacterial-spot example is manifest ID bf71712fe56b0f5bed0a. The results are descriptive and the small class supports limit interpretation.",
-    )
 
-    # 8. Direct answer and next experiment.
     slide = prs.slides.add_slide(blank)
     set_background(slide, NAVY)
     add_text(slide, "Our answer", 0.82, 0.62, 11.6, 0.5, size=20, color="A7D7CD", bold=True)
@@ -1361,17 +1081,6 @@ def build_redesigned_presentation(
         color="A7D7CD",
         bold=True,
     )
-    add_notes(
-        slide,
-        "Mohamed — about 0:45.\n"
-        "Our answer is that background replacement reduced source performance consistently, while the external benefit remained uncertain. The average external scores increased slightly, but both intervals cross zero and the seed effects vary, so we do not claim a reliable transfer improvement. Imperfect masks, uneven class support, dataset differences, and limited training constrain our interpretation. A useful next experiment would collect more independent external photographs, improve and audit masks, and choose a longer training budget in advance. Those are design improvements to test next, not causes established by this study. Thank you.\n\n"
-        "--- BACKUP Q&A (NOT SPOKEN) ---\n"
-        "Why not claim the C50 gain? The interval includes zero and the three seed differences have both signs.\n"
-        "Does the bootstrap include training-seed uncertainty? No. It conditions on the fitted three seeds; seed variation is reported separately.\n"
-        "Does this prove background shortcuts caused errors? No. We changed replacement frequency but did not measure which visual cues the model used.\n"
-        "Are the disease labels independently confirmed? No. They come from repository folders and may contain diagnostic noise.\n"
-        "Why is actual C50 below 50 percent? That probability applies only to eligible images, and each eligible image can be skipped by the per-image draw.",
-    )
     prs.save(OUT / "final_presentation.pptx")
 
 
@@ -1419,80 +1128,8 @@ The source PDF is included as a visual reference.
         zf.writestr("FILES.txt", "\n".join(entries) + "\n")
 
 
-def write_notes_markdown() -> None:
-    prs = Presentation(OUT / "final_presentation.pptx")
-    speaker_totals: dict[str, int] = {}
-    speaker_slides: dict[str, list[int]] = {}
-    total_seconds = 0
-    scripts = []
-    backups = []
-    for index, slide in enumerate(prs.slides, 1):
-        slide_title = next(
-            (shape.text.splitlines()[0] for shape in slide.shapes if getattr(shape, "has_text_frame", False) and shape.text.strip()),
-            f"Slide {index}",
-        )
-        note = slide.notes_slide.notes_text_frame.text.strip()
-        match = re.match(r"^([^—]+) — about (\d+):(\d{2})\.\n", note)
-        if match is None:
-            raise ValueError(f"Speaker and duration are missing from slide {index} notes")
-        speaker = match.group(1).strip()
-        seconds = int(match.group(2)) * 60 + int(match.group(3))
-        total_seconds += seconds
-        speaker_totals[speaker] = speaker_totals.get(speaker, 0) + seconds
-        speaker_slides.setdefault(speaker, []).append(index)
-        spoken, separator, backup = note.partition("\n\n--- BACKUP")
-        scripts.append((index, slide_title, spoken))
-        if separator:
-            backups.append((index, backup.strip()))
-
-    def format_duration(seconds: int) -> str:
-        return f"{seconds // 60}:{seconds % 60:02d}"
-
-    lines = [
-        "# Final presentation speaker notes",
-        "",
-        f"Estimated speaking time: {format_duration(total_seconds)}, excluding audience questions. Scripts and separately labeled backup material are embedded in the PowerPoint notes.",
-        "",
-        "## Speaker plan",
-        "",
-        "| Slides | Speaker | Estimated time |",
-        "|---|---|---:|",
-    ]
-    for speaker, slides in speaker_slides.items():
-        slide_list = ", ".join(str(index) for index in slides)
-        lines.extend(
-            [
-                f"| {slide_list} | {speaker} | {format_duration(speaker_totals[speaker])} |"
-            ]
-        )
-    lines.extend(["", "## Spoken scripts", ""])
-    for index, slide_title, script in scripts:
-        lines.extend([f"### Slide {index}: {slide_title}", "", script, ""])
-    if backups:
-        lines.extend(["## Backup evidence and Q&A (not spoken)", ""])
-        for index, backup in backups:
-            lines.extend([f"### Slide {index} notes", "", backup, ""])
-    (OUT / "speaker_notes.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
-def write_checklist() -> None:
-    text = f"""# Submission checklist
-
-## Completed deliverables
-
-- [x] Final paper PDF: `paper/main.pdf`.
-- [x] Editable paper source ZIP: `plant_disease_paper_source.zip` in this output directory.
-- [x] Eight-slide editable PowerPoint: `final_presentation.pptx` in this output directory.
-- [ ] Matching presentation PDF: export `final_presentation.pptx` to `final_presentation.pdf` in this output directory with `scripts/export_presentation_pdf.ps1`.
-- [x] Eight slides rendered and inspected at presentation size.
-- [x] Presentation uses checked model comparison and paired-comparison outputs; includes the 32-image external cohort, source/external tradeoff, replacement rates, limitations, and the primary interval.
-- [x] No retraining, target-set tuning, exclusion changes, evaluation overwrite, upload, or submission was performed for this package.
-
-## Remaining submission check
-
-- [ ] Estimated speaking time is 8:20. No final-talk time limit was found in the supplied materials; confirm any current presentation or LMS requirements before submitting. Nothing has been submitted.
-"""
-    (OUT / "submission_checklist.md").write_text(text, encoding="utf-8")
 
 
 def main() -> None:
@@ -1607,8 +1244,6 @@ def main() -> None:
     build_redesigned_presentation(
         manifest_rows, model_rows, paired, mask_summary, run_verification, class_accuracy
     )
-    write_notes_markdown()
-    write_checklist()
 
 
 if __name__ == "__main__":

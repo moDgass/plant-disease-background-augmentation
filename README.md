@@ -30,8 +30,40 @@ and training used a compute-limited four-epoch budget.
 - Saved predictions and canonical analysis: [evidence/](evidence/).
 - Frozen cohort, class mapping, terms, exclusions, grouping, and limitations:
   [DATASET_AUDIT.md](DATASET_AUDIT.md).
-- Protocol, training history, locked evidence, and project limitations:
-  [STATUS.md](STATUS.md).
+
+## Experimental protocol and limitations
+
+The source split contains 4,759 training, 1,024 validation and 1,016
+holdout images. The holdout comprises 254 known leaf groups; unknown leaf
+provenance was pooled into training, but links to mapped leaves cannot be
+excluded. Neither PlantDoc split was used for model fitting or selection.
+The external test contains 32 images; unknown photograph relationships may
+make its effective sample size smaller.
+
+The CNN conditions share ImageNet V1 MobileNetV3-Small initialization,
+training order and ordinary augmentation for paired seeds 365, 366 and 367.
+They use 224-pixel inputs, batch size 16, AdamW at 0.0001, a cosine schedule
+and four epochs. The first epoch attaining the best source-validation
+macro-F1 selects the checkpoint. Background replacement is sampled
+independently per eligible training image and epoch, using separate
+background seeds 1365, 1366 and 1367. Model A is a color/texture
+logistic-regression reference.
+
+The conservative hull-based mask screen accepted 4,158 of 4,759 training
+images. Rejected images remained in all conditions and received ordinary
+augmentation without replacement. C50 replaced 43.07–44.11% of all training
+images across epochs and C100 87.37%; nominal rates apply only to eligible
+images. Eligibility varied by class, the hull can retain background, and
+sampled visual review cannot certify every mask. Inventory and sampled
+review decisions are in [data/audit/](data/audit/).
+
+The 95% intervals use 10,000 paired, class-stratified group-bootstrap draws
+and condition on the three fitted seeds and observed class composition. The
+external singleton groups have unknown provenance, so their independence
+assumption can understate uncertainty. Two recorded epoch wall times
+(22,179.5 and 39,115.2 seconds) were anomalous for unknown reasons; they are
+not estimates of typical active compute. See the saved histories and
+[canonical analysis](evidence/outputs/locked_evaluation_20261127/analysis_final/report.md).
 
 ## Quick verification
 
@@ -93,8 +125,8 @@ and underlying third-party rights/provenance have not been independently
 verified. These declarations are not legal advice. The labels are repository
 folder labels, not independent diagnoses.
 
-The selected raw images, mask PNGs, and full model outputs are local files
-excluded from Git; they are not published in this repository. For a fresh dataset checkout,
+The selected raw images, mask PNGs, and full model outputs are excluded from
+Git; they are not published in this repository. For a fresh dataset checkout,
 follow the pinned-object fetch and extraction steps in
 [DATASET_AUDIT.md](DATASET_AUDIT.md), then run the preparation and split
 verification entry points:
@@ -144,8 +176,8 @@ without redirecting the generator's source root:
 
 This requires the local frozen manifest, selected image files, v3 mask
 example, locked analysis/predictions, and run verification record. It creates
-the `.pptx`, embedded notes, standalone notes, and supporting generated
-images. It does not create a PDF. With Microsoft PowerPoint installed, export
+the `.pptx` and supporting generated images. It does not create a PDF.
+With Microsoft PowerPoint installed, export
 the generated deck using:
 
 ```powershell
@@ -167,25 +199,7 @@ includes the paper's generated tables and figure.
 
 ## Artifact availability
 
-The large `data/raw/`, `data/processed/`, `artifacts/`, and `outputs/`
-directories are excluded from Git. Preserve these locally for full
-reproduction; the final checkpoints are in
-`outputs/final_matched_20261126/`, and the locked predictions/canonical
-analysis are in `outputs/locked_evaluation_20261127/`. The selected model
-backup under `backups/locked_models_20261127/` is also local and on the same
-drive, so it is not protection against drive failure. No remote backup has
-been made.
-
-For this cleanup, the reviewer ZIP is
-`C:\Users\bazer\Downloads\C365-reviewer-20261210.zip`; it is a local file
-outside the repository, not a public download. It excludes the raw datasets
-and large checkpoints but includes the saved predictions and analysis needed
-for analysis regeneration. It includes only the small curated source images
-needed by the presentation generator and saved error-analysis figure, not the
-underlying datasets. Full retraining and checkpoint verification are not
-possible from that ZIP alone.
-
-The dated recovery archive is
-`C:\Users\bazer\Downloads\C365-recovery-20261210.zip`. It is also local and on
-the same C: drive as the checkout; keep another copy on a separate device or
-approved storage for protection from drive failure.
+Raw data, mask PNGs and model checkpoints are excluded from Git and must be
+obtained or preserved separately for full retraining and checkpoint
+verification. Compact predictions, histories and canonical analysis are
+tracked under `evidence/` and suffice to reproduce the reported metrics.

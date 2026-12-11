@@ -52,17 +52,4 @@ if ((Get-Item -LiteralPath $outputPath).Length -eq 0) {
     throw "PowerPoint created an empty PDF: $outputPath"
 }
 
-$checklistPath = Join-Path $outputDirectory "submission_checklist.md"
-if (Test-Path -LiteralPath $checklistPath -PathType Leaf) {
-    $checklist = [System.IO.File]::ReadAllText($checklistPath)
-    $checklist = $checklist.Replace(
-        "- [ ] Matching presentation PDF:",
-        "- [x] Matching presentation PDF:"
-    )
-    [System.IO.File]::WriteAllText(
-        $checklistPath,
-        $checklist,
-        [System.Text.UTF8Encoding]::new($false)
-    )
-}
 Write-Output "Exported $inputPath to $outputPath"
